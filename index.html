@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Виртуални Социални Истории</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Допълнителни стилове за по-плавни анимации */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc;
+            touch-action: manipulation;
+            overflow-x: hidden;
+        }
+        .bounce-gentle {
+            animation: bounce-gentle 2s infinite;
+        }
+        @keyframes bounce-gentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Скриване на скролбара за по-изчистен вид на дисплея */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    <div id="root" class="flex-grow flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Категории за филтриране
+        const categories = [
+            { id: 'all', name: 'Всички', icon: 'fa-layer-group' },
+            { id: 'school', name: 'В училище', icon: 'fa-school' },
+            { id: 'social', name: 'Социални', icon: 'fa-users' },
+            { id: 'hygiene', name: 'Хигиена и Бит', icon: 'fa-hands-bubbles' },
+            { id: 'emotions', name: 'Емоции', icon: 'fa-face-smile' },
+            { id: 'public', name: 'Навън', icon: 'fa-city' },
+            { id: 'safety', name: 'Безопасност', icon: 'fa-shield-halved' },
+            { id: 'create', name: 'Създай', icon: 'fa-wand-magic-sparkles' }
+        ];
+
+        // Данни за историите
+        const storiesData = [
+            {
+                id: 1,
+                title: 'Миене на ръце',
+                icon: 'fa-hands-bubbles',
+                categoryIds: ['hygiene', 'school'],
+                bgColor: 'bg-blue-100',
+                textColor: 'text-blue-900',
+                btnColor: 'bg-blue-200 hover:bg-blue-300',
+                steps: [
+                    { type: 'info', emoji: '🚰', text: 'Отивам до мивката и пускам водата от чешмата.' },
+                    { type: 'info', emoji: '🧼', text: 'Вземам сапун и натърквам ръцете си хубаво.' },
+                    { type: 'info', emoji: '🫧', text: 'Търкам ръцете си, докато се получи много пяна.' },
+                    { type: 'info', emoji: '💧', text: 'Изплаквам ръцете си с чиста вода.' },
+                    { type: 'info', emoji: '🧻', text: 'Подсушавам ръцете си с кърпа или хартия.' }
+                ]
+            },
+            {
+                id: 2,
+                title: 'Искам да си играя',
+                icon: 'fa-puzzle-piece',
+                categoryIds: ['social', 'school'],
+                bgColor: 'bg-purple-100',
+                textColor: 'text-purple-900',
+                btnColor: 'bg-purple-200 hover:bg-purple-300',
+                steps: [
+                    { type: 'info', emoji: '🧸', text: 'Виждам друго дете, което си играе с интересна играчка.' },
+                    { type: 'info', emoji: '🤔', text: 'Аз също много искам да си играя с тази играчка.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво трябва да направя сега?',
+                        options: [
+                            { 
+                                text: 'Да дръпна играчката бързо.', 
+                                isCorrect: false, 
+                                feedback: 'Ако дръпна играчката, детето ще се разстрои. Нека опитаме по друг начин.' 
+                            },
+                            { 
+                                text: 'Да попитам: "Може ли да играем заедно?".', 
+                                isCorrect: true, 
+                                feedback: 'Браво! Точно така. Винаги е добре да попитаме учтиво.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🤝', text: 'Когато попитам учтиво, ние можем да играем заедно и да се забавляваме.' }
+                ]
+            },
+            {
+                id: 3,
+                title: 'Чакане на ред',
+                icon: 'fa-hourglass-half',
+                categoryIds: ['social', 'school', 'public'],
+                bgColor: 'bg-amber-100',
+                textColor: 'text-amber-900',
+                btnColor: 'bg-amber-200 hover:bg-amber-300',
+                steps: [
+                    { type: 'info', emoji: '🛝', text: 'Много искам да се пусна по пързалката на площадката.' },
+                    { type: 'info', emoji: '👦', text: 'Но там вече има друго дете, което се пързаля.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво е правилно да направя?',
+                        options: [
+                            { 
+                                text: 'Изчаквам спокойно моя ред отстрани.', 
+                                isCorrect: true, 
+                                feedback: 'Чудесно! Ти си много търпелив и спазваш правилата.' 
+                            },
+                            { 
+                                text: 'Бутам детето, за да мина аз.', 
+                                isCorrect: false, 
+                                feedback: 'Бутането е опасно и може да нарани някого. Трябва да сме внимателни. Опитай пак.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🎉', text: 'Детето се пусна. Сега е мой ред! Пускам се по пързалката и се радвам.' }
+                ]
+            },
+            {
+                id: 4,
+                title: 'В класната стая',
+                icon: 'fa-school',
+                categoryIds: ['school'],
+                bgColor: 'bg-green-100',
+                textColor: 'text-green-900',
+                btnColor: 'bg-green-200 hover:bg-green-300',
+                steps: [
+                    { type: 'info', emoji: '🏫', text: 'Влизам спокойно в класната стая.' },
+                    { type: 'info', emoji: '🪑', text: 'Отивам до чина си и сядам тихо на моето място.' },
+                    {
+                        type: 'choice',
+                        emoji: '🙋',
+                        text: 'Искам да кажа нещо на господина или госпожата. Какво да направя?',
+                        options: [
+                            { 
+                                text: 'Викам силно от мястото си.', 
+                                isCorrect: false, 
+                                feedback: 'Викането пречи на другите деца да учат. Нека опитаме по-тихо.' 
+                            },
+                            { 
+                                text: 'Вдигам ръка и чакам да ме посочат.', 
+                                isCorrect: true, 
+                                feedback: 'Много добре! Това е правилното правило в клас.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '😊', text: 'Учителят вижда вдигнатата ми ръка, изслушва ме и ми помага.' }
+                ]
+            },
+            {
+                id: 5,
+                title: 'Когато съм ядосан',
+                icon: 'fa-face-angry',
+                categoryIds: ['emotions', 'social'],
+                bgColor: 'bg-red-100',
+                textColor: 'text-red-900',
+                btnColor: 'bg-red-200 hover:bg-red-300',
+                steps: [
+                    { type: 'info', emoji: '🧩', text: 'Опитвам се да направя нещо, но не се получава.' },
+                    { type: 'info', emoji: '😠', text: 'Усещам как се ядосвам. Лицето ми става горещо.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво мога да направя, за да се успокоя?',
+                        options: [
+                            { 
+                                text: 'Да хвърлям предмети на пода.', 
+                                isCorrect: false, 
+                                feedback: 'Ако хвърлям неща, мога да ударя някого. Има по-добър начин да се справя.' 
+                            },
+                            { 
+                                text: 'Да поема дълбоко въздух и да преброя бавно до три.', 
+                                isCorrect: true, 
+                                feedback: 'Много добре! Дълбокото дишане помага на тялото ни да се успокои.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '😌', text: 'Едно... две... три... Вече съм по-спокоен. Мога да помоля за помощ.' }
+                ]
+            },
+            {
+                id: 6,
+                title: 'Здравей и Довиждане',
+                icon: 'fa-hand-wave',
+                categoryIds: ['social', 'school'],
+                bgColor: 'bg-teal-100',
+                textColor: 'text-teal-900',
+                btnColor: 'bg-teal-200 hover:bg-teal-300',
+                steps: [
+                    { type: 'info', emoji: '🎒', text: 'Сутрин пристигам в училище или в детската градина.' },
+                    { type: 'info', emoji: '👀', text: 'Виждам моите учители и децата.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво трябва да направя, когато ги видя?',
+                        options: [
+                            { 
+                                text: 'Усмихвам се и казвам: "Добро утро!".', 
+                                isCorrect: true, 
+                                feedback: 'Точно така! Поздравът показва уважение и прави всички щастливи.' 
+                            },
+                            { 
+                                text: 'Минавам мълчаливо и гледам в земята.', 
+                                isCorrect: false, 
+                                feedback: 'Когато не поздравяваме, другите може да си помислят, че сме тъжни или сърдити. Опитай пак.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '👋', text: 'Когато си тръгвам в края на деня, махам с ръка и казвам: "Довиждане!".' }
+                ]
+            },
+            {
+                id: 7,
+                title: 'В междучасието',
+                icon: 'fa-bell',
+                categoryIds: ['school', 'social'],
+                bgColor: 'bg-cyan-100',
+                textColor: 'text-cyan-900',
+                btnColor: 'bg-cyan-200 hover:bg-cyan-300',
+                steps: [
+                    { type: 'info', emoji: '🔔', text: 'Звънецът бие. Време е за почивка!' },
+                    { type: 'info', emoji: '🚶', text: 'Мога да изляза в коридора, да отида до тоалетна или да си почина.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'В коридора има много деца. Как да се движа?',
+                        options: [
+                            { 
+                                text: 'Да тичам бързо и да бутам другите.', 
+                                isCorrect: false, 
+                                feedback: 'Тичането в коридора е опасно. Може да паднем и да се ударим.' 
+                            },
+                            { 
+                                text: 'Да вървя спокойно от дясната страна.', 
+                                isCorrect: true, 
+                                feedback: 'Много добре! Така сме в безопасност и не си пречим.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🚪', text: 'Връщам се в класа веднага, щом чуя звънеца за час.' }
+                ]
+            },
+            {
+                id: 8,
+                title: 'В столовата',
+                icon: 'fa-utensils',
+                categoryIds: ['school', 'hygiene'],
+                bgColor: 'bg-lime-100',
+                textColor: 'text-lime-900',
+                btnColor: 'bg-lime-200 hover:bg-lime-300',
+                steps: [
+                    { type: 'info', emoji: '🍲', text: 'Време е за обяд. Отивам в столовата.' },
+                    { type: 'info', emoji: '🧼', text: 'Първо си измивам ръцете, а после се нареждам на опашката.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво да направя, докато чакам за храна?',
+                        options: [
+                            { 
+                                text: 'Чакам тихо на реда си, без да пререждам.', 
+                                isCorrect: true, 
+                                feedback: 'Чудесно! Всички ще получат обяд, ако сме търпеливи.' 
+                            },
+                            { 
+                                text: 'Викам силно и се бутам най-отпред.', 
+                                isCorrect: false, 
+                                feedback: 'Така пречим на леличките и на другите деца. Нека опитаме пак.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🍽️', text: 'Сядам на масата, храня се спокойно и си отсервирам таблата накрая.' }
+                ]
+            },
+            {
+                id: 9,
+                title: 'В общежитието',
+                icon: 'fa-bed',
+                categoryIds: ['school', 'hygiene', 'social'],
+                bgColor: 'bg-indigo-100',
+                textColor: 'text-indigo-900',
+                btnColor: 'bg-indigo-200 hover:bg-indigo-300',
+                steps: [
+                    { type: 'info', emoji: '🏠', text: 'След училище отивам в общежитието. Там уча и си почивам.' },
+                    { type: 'info', emoji: '🛏️', text: 'В стаята имам съквартиранти и трябва да се съобразявам с тях.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Искам да слушам музика, но друго дете спи. Какво да направя?',
+                        options: [
+                            { 
+                                text: 'Пускам музиката силно, защото това е и моята стая.', 
+                                isCorrect: false, 
+                                feedback: 'Трябва да пазим тишина, когато някой си почива. Помисли за друг вариант.' 
+                            },
+                            { 
+                                text: 'Слагам си слушалки или слушам много тихо.', 
+                                isCorrect: true, 
+                                feedback: 'Браво! Ти си много добър и съобразителен съквартирант.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🌙', text: 'Вечер си оправям леглото и си лягам навреме, за да имам сили за утре.' }
+                ]
+            },
+            {
+                id: 10,
+                title: 'Игра на двора',
+                icon: 'fa-tree',
+                categoryIds: ['school', 'social'],
+                bgColor: 'bg-emerald-100',
+                textColor: 'text-emerald-900',
+                btnColor: 'bg-emerald-200 hover:bg-emerald-300',
+                steps: [
+                    { type: 'info', emoji: '☀️', text: 'Излизаме на двора! Време е за игра на въздух.' },
+                    { type: 'info', emoji: '⚽', text: 'Виждам децата да играят с топка и искам да се включа.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво да направя, за да играя с тях?',
+                        options: [
+                            { 
+                                text: 'Питам ги учтиво: "Може ли да играя с вас?".', 
+                                isCorrect: true, 
+                                feedback: 'Отлично! Винаги е по-забавно да играем заедно по правилата.' 
+                            },
+                            { 
+                                text: 'Вземам им топката и започвам да бягам.', 
+                                isCorrect: false, 
+                                feedback: 'Ако взема топката без да питам, децата ще се сърдят. Нека опитаме пак.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🩹', text: 'Ако падна или се ударя, веднага казвам на госпожата или господина.' }
+                ]
+            },
+            {
+                id: 11,
+                title: 'В магазина',
+                icon: 'fa-cart-shopping',
+                categoryIds: ['public', 'social'],
+                bgColor: 'bg-sky-100',
+                textColor: 'text-sky-900',
+                btnColor: 'bg-sky-200 hover:bg-sky-300',
+                steps: [
+                    { type: 'info', emoji: '🛒', text: 'Отивам с мама или с учител в магазина, за да купим храна.' },
+                    { type: 'info', emoji: '🍫', text: 'Виждам лакомство, което много искам!' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво трябва да направя?',
+                        options: [
+                            { 
+                                text: 'Вземам го и го изяждам веднага в магазина.', 
+                                isCorrect: false, 
+                                feedback: 'В магазина първо трябва да платим на касата, чак след това може да ядем.' 
+                            },
+                            { 
+                                text: 'Питам: "Може ли да купим това?".', 
+                                isCorrect: true, 
+                                feedback: 'Много добре! Питаме възрастния и чакаме да го платим на касата.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🛍️', text: 'Помагам да сложим покупките в торбата и излизаме спокойно.' }
+                ]
+            },
+            {
+                id: 12,
+                title: 'В аптеката',
+                icon: 'fa-notes-medical',
+                categoryIds: ['public', 'safety'],
+                bgColor: 'bg-rose-100',
+                textColor: 'text-rose-900',
+                btnColor: 'bg-rose-200 hover:bg-rose-300',
+                steps: [
+                    { type: 'info', emoji: '🏥', text: 'Отиваме в аптеката, за да купим лекарства или витамини.' },
+                    { type: 'info', emoji: '💊', text: 'Там има много кутийки. Те се дават само на възрастни хора от аптекаря.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Мога ли да пипам кутийките по рафтовете?',
+                        options: [
+                            { 
+                                text: 'Не, стоя спокойно и чакам възрастните да купят каквото трябва.', 
+                                isCorrect: true, 
+                                feedback: 'Точно така! В аптеката не пипаме лекарствата, защото може да е опасно.' 
+                            },
+                            { 
+                                text: 'Да, вземам си едни шарени хапчета, приличат на бонбони.', 
+                                isCorrect: false, 
+                                feedback: 'Лекарствата не са бонбони. Опасно е да ги пипаме без разрешение!' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🩺', text: 'Аптекарят ни дава нужното, ние казваме "Благодаря" и си тръгваме.' }
+                ]
+            },
+            {
+                id: 13,
+                title: 'Как пресичам пътя',
+                icon: 'fa-traffic-light',
+                categoryIds: ['safety', 'public'],
+                bgColor: 'bg-orange-100',
+                textColor: 'text-orange-900',
+                btnColor: 'bg-orange-200 hover:bg-orange-300',
+                steps: [
+                    { type: 'info', emoji: '🛣️', text: 'Трябва да пресека улицата. Отивам до пешеходната пътека (зебрата).' },
+                    { type: 'info', emoji: '🛑', text: 'Спирам на тротоара. Не стъпвам на пътя веднага!' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Накъде трябва да погледна, преди да пресека?',
+                        options: [
+                            { 
+                                text: 'Тръгвам бързо напред, колите са длъжни да ми спрат.', 
+                                isCorrect: false, 
+                                feedback: 'Опасно е! Винаги трябва да се огледаме, защото някоя кола може да не ни види.' 
+                            },
+                            { 
+                                text: 'Поглеждам наляво, после надясно и чакам колите да спрат.', 
+                                isCorrect: true, 
+                                feedback: 'Отлично! Пресичаме само когато няма коли или те са спрели напълно.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🚶', text: 'Вървя по пешеходната пътека спокойно, без да тичам.' }
+                ]
+            },
+            {
+                id: 14,
+                title: 'Карам велосипед/тротинетка',
+                icon: 'fa-bicycle',
+                categoryIds: ['safety', 'public'],
+                bgColor: 'bg-yellow-100',
+                textColor: 'text-yellow-900',
+                btnColor: 'bg-yellow-200 hover:bg-yellow-300',
+                steps: [
+                    { type: 'info', emoji: '🚲', text: 'Отивам да карам колело или тротинетка в парка.' },
+                    { type: 'info', emoji: '🌳', text: 'Паркът е най-безопасното място за каране.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво трябва да сложа на главата си преди да тръгна?',
+                        options: [
+                            { 
+                                text: 'Каска.', 
+                                isCorrect: true, 
+                                feedback: 'Супер! Каската пази главата ми, ако падна.' 
+                            },
+                            { 
+                                text: 'Шапка за слънце.', 
+                                isCorrect: false, 
+                                feedback: 'Шапката не може да предпази главата ми при падане. Трябва ми каска.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '👀', text: 'Карам внимателно и се пазя от хората, които се разхождат по алеята.' }
+                ]
+            },
+            {
+                id: 15,
+                title: 'В автобуса',
+                icon: 'fa-bus',
+                categoryIds: ['public', 'safety'],
+                bgColor: 'bg-slate-200',
+                textColor: 'text-slate-900',
+                btnColor: 'bg-slate-300 hover:bg-slate-400',
+                steps: [
+                    { type: 'info', emoji: '🚌', text: 'Качвам се в автобуса, за да отида на училище или на разходка.' },
+                    { type: 'info', emoji: '🎫', text: 'Качвам се спокойно и показвам билета или картата си.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Автобусът тръгва. Какво трябва да направя?',
+                        options: [
+                            { 
+                                text: 'Разхождам се вътре, за да гледам през различните прозорци.', 
+                                isCorrect: false, 
+                                feedback: 'Ако автобусът спре рязко, мога да падна и да се ударя. Нека опитаме пак.' 
+                            },
+                            { 
+                                text: 'Сядам на седалката и стоя спокойно. Ако няма места, се държа здраво.', 
+                                isCorrect: true, 
+                                feedback: 'Браво! Така сме в безопасност, докато автобусът се движи.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🚪', text: 'Когато наближа моята спирка, се приготвям и слизам внимателно след като вратите се отворят.' }
+                ]
+            },
+            {
+                id: 16,
+                title: 'Ако някой ме обиди',
+                icon: 'fa-face-frown',
+                categoryIds: ['emotions', 'social', 'school'],
+                bgColor: 'bg-fuchsia-100',
+                textColor: 'text-fuchsia-900',
+                btnColor: 'bg-fuchsia-200 hover:bg-fuchsia-300',
+                steps: [
+                    { type: 'info', emoji: '🗣️', text: 'Някой ми казва лоша дума или ми се присмива.' },
+                    { type: 'info', emoji: '😔', text: 'Чувствам се много тъжен или ядосан. Това е нормално.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво е най-правилно да направя?',
+                        options: [
+                            { 
+                                text: 'Да го ударя или да му кажа лоша дума и аз.', 
+                                isCorrect: false, 
+                                feedback: 'Ако отвърна с лошо, проблемът става по-голям. Има по-добър начин.' 
+                            },
+                            { 
+                                text: 'Да кажа "Спри!" и да отида при учителя.', 
+                                isCorrect: true, 
+                                feedback: 'Отлично! Учителят винаги ще ми помогне да разрешим проблема спокойно.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🛡️', text: 'Аз съм силен, когато търся помощ от възрастен вместо да се бия.' }
+                ]
+            },
+            {
+                id: 17,
+                title: 'Когато сгреша',
+                icon: 'fa-eraser',
+                categoryIds: ['emotions', 'school'],
+                bgColor: 'bg-stone-200',
+                textColor: 'text-stone-900',
+                btnColor: 'bg-stone-300 hover:bg-stone-400',
+                steps: [
+                    { type: 'info', emoji: '📝', text: 'Пиша в тетрадката и правя грешка. Или разливам вода без да искам.' },
+                    { type: 'info', emoji: '😰', text: 'Притеснявам се, че господинът или госпожата ще ми се карат.' },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Какво трябва да направя?',
+                        options: [
+                            { 
+                                text: 'Да скрия грешката и да излъжа, че не съм аз.', 
+                                isCorrect: false, 
+                                feedback: 'Лъжата не помага. Винаги е по-добре да кажем истината.' 
+                            },
+                            { 
+                                text: 'Да кажа на учителя и да се извиня.', 
+                                isCorrect: true, 
+                                feedback: 'Много добре! Всеки човек прави грешки. Важното е да си признаем.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '😊', text: 'Когато си призная и поправя грешката, всички са спокойни и аз се чувствам по-добре.' }
+                ]
+            },
+            {
+                id: 18,
+                title: 'Интерактивен светофар',
+                icon: 'fa-traffic-light',
+                categoryIds: ['safety', 'public'],
+                bgColor: 'bg-gray-200',
+                textColor: 'text-gray-900',
+                btnColor: 'bg-gray-300 hover:bg-gray-400',
+                steps: [
+                    { type: 'info', emoji: '🚦', text: 'Заставам до пешеходната пътека. Там има светофар.' },
+                    { 
+                        type: 'traffic_light', 
+                        emoji: '👇', 
+                        text: 'Натисни светлините на светофара, за да чуеш какво означават.' 
+                    },
+                    {
+                        type: 'choice',
+                        emoji: '❓',
+                        text: 'Кога е безопасно да пресека?',
+                        options: [
+                            { 
+                                text: 'На червено.', 
+                                isCorrect: false, 
+                                feedback: 'Не! Червеното означава "Спри!". Опасно е.' 
+                            },
+                            { 
+                                text: 'На зелено, след като се огледам.', 
+                                isCorrect: true, 
+                                feedback: 'Браво! Зелено означава "Премини". Винаги се оглеждаме за всеки случай.' 
+                            }
+                        ]
+                    },
+                    { type: 'info', emoji: '🚶', text: 'Вече знам как да пресичам безопасно със светофар!' }
+                ]
+            },
+            {
+                id: 19,
+                title: 'Приказка',
+                icon: 'fa-book-open-reader',
+                categoryIds: ['create', 'emotions'],
+                bgColor: 'bg-pink-100',
+                textColor: 'text-pink-900',
+                btnColor: 'bg-pink-200 hover:bg-pink-300',
+                steps: [
+                    {
+                        type: 'build_question',
+                        emoji: '🎭',
+                        text: 'Кой ще бъде главният герой в твоята история?',
+                        options: [
+                            { text: 'Едно весело момче', emoji: '👦' },
+                            { text: 'Едно умно момиче', emoji: '👧' },
+                            { text: 'Едно смело куче', emoji: '🐶' },
+                            { text: 'Едно хитро коте', emoji: '🐱' },
+                            { text: 'Едно малко динозавърче', emoji: '🦕' },
+                            { text: 'Един забавен робот', emoji: '🤖' },
+                            { text: 'Едно безстрашно лъвче', emoji: '🦁' },
+                            { text: 'Един красив еднорог', emoji: '🦄' },
+                            { text: 'Едно пухкаво мече', emoji: '🐻' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🗺️',
+                        text: 'Къде ще отиде нашият герой?',
+                        options: [
+                            { text: 'в омагьосаната гора', emoji: '🌲' },
+                            { text: 'в училището', emoji: '🏫' },
+                            { text: 'на далечната Луна', emoji: '🌕' },
+                            { text: 'в парка при люлките', emoji: '🏞️' },
+                            { text: 'в огромен пясъчен замък', emoji: '🏰' },
+                            { text: 'в подводното царство', emoji: '🌊' },
+                            { text: 'на топъл пустинен остров', emoji: '🏝️' },
+                            { text: 'във веселия цирк', emoji: '🎪' },
+                            { text: 'на висока снежна планина', emoji: '🏔️' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🤝',
+                        text: 'С кого ще се срещне там?',
+                        options: [
+                            { text: 'с една добра фея', emoji: '🧚' },
+                            { text: 'с говорещ папагал', emoji: '🦜' },
+                            { text: 'със смело зайче', emoji: '🐰' },
+                            { text: 'с приятелско извънземно', emoji: '👽' },
+                            { text: 'с мъдра сова', emoji: '🦉' },
+                            { text: 'с весел клоун', emoji: '🤡' },
+                            { text: 'с един много добър дракон', emoji: '🐉' },
+                            { text: 'с танцуващо пингвинче', emoji: '🐧' },
+                            { text: 'с красива русалка', emoji: '🧜‍♀️' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🎁',
+                        text: 'Какво необичайно нещо ще намерят?',
+                        options: [
+                            { text: 'стара карта за съкровище', emoji: '🗺️' },
+                            { text: 'голям златен ключ', emoji: '🗝️' },
+                            { text: 'светеща вълшебна пръчица', emoji: '🪄' },
+                            { text: 'тайнствена музикална кутия', emoji: '📦' },
+                            { text: 'вълшебна лупа за следи', emoji: '🔍' },
+                            { text: 'една говореща книга', emoji: '📖' },
+                            { text: 'блестяща кралска корона', emoji: '👑' },
+                            { text: 'балон, който лети до звездите', emoji: '🎈' },
+                            { text: 'чудноват летящ чадър', emoji: '☂️' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🎬',
+                        text: 'Какво ще направят заедно?',
+                        options: [
+                            { text: 'ще тръгнат да търсят съкровище', emoji: '💎' },
+                            { text: 'ще спасят птиче в беда', emoji: '🦸' },
+                            { text: 'ще играят на гоненица цял ден', emoji: '🏃' },
+                            { text: 'ще направят магически трик', emoji: '✨' },
+                            { text: 'ще организират голямо парти', emoji: '🎉' },
+                            { text: 'ще си построят космически кораб', emoji: '🚀' },
+                            { text: 'ще започнат да пеят песни', emoji: '🎶' },
+                            { text: 'ще нарисуват огромна картина', emoji: '🎨' },
+                            { text: 'ще измислят много смешен танц', emoji: '💃' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🍎',
+                        text: 'Какво ще хапнат, когато огладнеят?',
+                        options: [
+                            { text: 'огромен шоколадов сладолед', emoji: '🍦' },
+                            { text: 'вкусна топла пица', emoji: '🍕' },
+                            { text: 'сладки червени ябълки', emoji: '🍎' },
+                            { text: 'палачинки със сладко', emoji: '🥞' },
+                            { text: 'топли сандвичи с кашкавал', emoji: '🥪' },
+                            { text: 'хрупкави сладки курабийки', emoji: '🍪' },
+                            { text: 'много сочна диня', emoji: '🍉' },
+                            { text: 'голяма купа пуканки', emoji: '🍿' },
+                            { text: 'кошница с пресни плодове', emoji: '🍇' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '❤️',
+                        text: 'Как ще завърши историята?',
+                        options: [
+                            { text: 'ще бъдат много щастливи', emoji: '😊' },
+                            { text: 'ще се смеят дълго и силно', emoji: '😂' },
+                            { text: 'ще се почувстват като истински герои', emoji: '😎' },
+                            { text: 'ще се прегърнат силно като приятели', emoji: '🤗' },
+                            { text: 'ще заспят сладко, уморени от игра', emoji: '😴' },
+                            { text: 'ще си обещаят нови приключения', emoji: '🤝' },
+                            { text: 'ще се приберат радостни вкъщи', emoji: '🏠' },
+                            { text: 'ще гледат красива цветна дъга', emoji: '🌈' },
+                            { text: 'ще си пожелаят нещо на падаща звезда', emoji: '🌟' }
+                        ]
+                    },
+                    {
+                        type: 'build_result',
+                        emoji: '✨',
+                        text: 'Твоята голяма вълшебна история е готова!',
+                        generateText: (parts) => `Имало едно време ${parts[0]?.text?.toLowerCase()}. То отишло ${parts[1]?.text}. Там се срещнало ${parts[2]?.text}. Изведнъж намерили ${parts[3]?.text}! Зарадвали се и ${parts[4]?.text}. Когато огладнели, си хапнали ${parts[5]?.text}. Накрая ${parts[6]?.text}. Беше един прекрасен ден!`,
+                        renderResult: (parts) => (
+                            <div className="text-xl md:text-2xl leading-relaxed text-slate-800 font-medium bg-white/60 p-6 rounded-2xl border-4 border-pink-200 shadow-inner mt-4 text-left">
+                                Имало едно време <span className="font-bold text-pink-600">{parts[0]?.text?.toLowerCase()} {parts[0]?.emoji}</span>.<br/><br/>
+                                То отишло <span className="font-bold text-blue-600">{parts[1]?.text} {parts[1]?.emoji}</span>.<br/><br/>
+                                Там се срещнало <span className="font-bold text-indigo-600">{parts[2]?.text} {parts[2]?.emoji}</span>.<br/><br/>
+                                Изведнъж намерили <span className="font-bold text-amber-600">{parts[3]?.text} {parts[3]?.emoji}</span>!<br/><br/>
+                                Зарадвали се и <span className="font-bold text-emerald-600">{parts[4]?.text} {parts[4]?.emoji}</span>.<br/><br/>
+                                Когато огладнели, си хапнали <span className="font-bold text-orange-500">{parts[5]?.text} {parts[5]?.emoji}</span>.<br/><br/>
+                                Накрая <span className="font-bold text-purple-600">{parts[6]?.text} {parts[6]?.emoji}</span>.<br/><br/>
+                                Беше един незабравим ден! 🌟
+                            </div>
+                        )
+                    }
+                ]
+            },
+            {
+                id: 20,
+                title: 'Когато порасна',
+                icon: 'fa-user-tie',
+                categoryIds: ['create', 'school', 'social'],
+                bgColor: 'bg-violet-100',
+                textColor: 'text-violet-900',
+                btnColor: 'bg-violet-200 hover:bg-violet-300',
+                steps: [
+                    {
+                        type: 'build_question',
+                        emoji: '💭',
+                        text: 'Какъв искаш да станеш, когато пораснеш?',
+                        options: [
+                            { text: 'добър лекар', emoji: '👨‍⚕️' },
+                            { text: 'смел полицай', emoji: '👮' },
+                            { text: 'умен учител', emoji: '👨‍🏫' },
+                            { text: 'безстрашен пожарникар', emoji: '👨‍🚒' },
+                            { text: 'майстор готвач', emoji: '👨‍🍳' },
+                            { text: 'сръчен строител', emoji: '👷' },
+                            { text: 'известен художник', emoji: '🎨' },
+                            { text: 'бърз шофьор', emoji: '🚌' },
+                            { text: 'грижовен ветеринар', emoji: '🐶' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🤔',
+                        text: 'Защо избра тази професия?',
+                        options: [
+                            { text: 'да помагам на хората', emoji: '🤝' },
+                            { text: 'да правя вкусни неща', emoji: '🎂' },
+                            { text: 'да рисувам с много цветове', emoji: '🖍️' },
+                            { text: 'да строя големи сгради', emoji: '🏗️' },
+                            { text: 'да се грижа за животните', emoji: '🐾' },
+                            { text: 'да чета и разказвам уроци', emoji: '📚' },
+                            { text: 'да карам големи машини', emoji: '🚐' },
+                            { text: 'да пазя всички в безопасност', emoji: '🛡️' },
+                            { text: 'да научавам нови неща', emoji: '💡' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🎯',
+                        text: 'Какво ще искаш да правиш най-много в работата си?',
+                        options: [
+                            { text: 'лекувам всички болни', emoji: '🏥' },
+                            { text: 'построя огромен град', emoji: '🏙️' },
+                            { text: 'направя хората усмихнати', emoji: '😊' },
+                            { text: 'нахраня много хора', emoji: '🍽️' },
+                            { text: 'спасявам животи', emoji: '🚑' },
+                            { text: 'возя хората навсякъде', emoji: '🗺️' },
+                            { text: 'науча децата на много неща', emoji: '📖' },
+                            { text: 'нарисувам най-красивата картина', emoji: '🖼️' },
+                            { text: 'помогна на всяко животинче в беда', emoji: '🐱' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '⭐',
+                        text: 'И най-важното в края на деня е, че...',
+                        options: [
+                            { text: 'ще работя заедно с приятели', emoji: '👫' },
+                            { text: 'ще се забавлявам всеки ден', emoji: '🎉' },
+                            { text: 'ще нося хубава и важна униформа', emoji: '👕' },
+                            { text: 'ще бъда много полезен на всички', emoji: '🌟' },
+                            { text: 'ще ставам по-добър с всеки ден', emoji: '📈' },
+                            { text: 'ще си върша работата с много любов', emoji: '❤️' },
+                            { text: 'ще правя света по-добро място', emoji: '🌍' },
+                            { text: 'ще се гордея много със себе си', emoji: '😎' },
+                            { text: 'моето семейство ще се радва за мен', emoji: '👨‍👩‍👧‍👦' }
+                        ]
+                    },
+                    {
+                        type: 'build_result',
+                        emoji: '🏆',
+                        text: 'Твоята история за бъдещето е готова!',
+                        generateText: (parts) => `Когато порасна, искам да стана ${parts[0]?.text}. Избрах това, защото обичам ${parts[1]?.text}. Така ще мога да ${parts[2]?.text}. И най-важното е, че ${parts[3]?.text}!`,
+                        renderResult: (parts) => (
+                            <div className="text-xl md:text-2xl leading-relaxed text-slate-800 font-medium bg-white/60 p-6 rounded-2xl border-4 border-violet-200 shadow-inner mt-4 text-left">
+                                Когато порасна, искам да стана <span className="font-bold text-violet-700">{parts[0]?.text} {parts[0]?.emoji}</span>.<br/><br/>
+                                Избрах това, защото обичам <span className="font-bold text-blue-600">{parts[1]?.text} {parts[1]?.emoji}</span>.<br/><br/>
+                                Така ще мога да <span className="font-bold text-emerald-600">{parts[2]?.text} {parts[2]?.emoji}</span>.<br/><br/>
+                                И най-важното е, че <span className="font-bold text-amber-600">{parts[3]?.text} {parts[3]?.emoji}</span>!<br/><br/>
+                                Вярвам в себе си! 🚀
+                            </div>
+                        )
+                    }
+                ]
+            },
+            {
+                id: 21,
+                title: 'Какво да облека днес?',
+                icon: 'fa-shirt',
+                categoryIds: ['create', 'hygiene'],
+                bgColor: 'bg-sky-100',
+                textColor: 'text-sky-900',
+                btnColor: 'bg-sky-200 hover:bg-sky-300',
+                steps: [
+                    {
+                        type: 'build_question',
+                        emoji: '🌤️',
+                        text: 'Какво е времето днес?',
+                        options: [
+                            { text: 'слънчево и топло', emoji: '☀️' },
+                            { text: 'вали силен дъжд', emoji: '🌧️' },
+                            { text: 'вали бял сняг', emoji: '❄️' },
+                            { text: 'духа силен вятър', emoji: '💨' },
+                            { text: 'има много облаци', emoji: '☁️' },
+                            { text: 'студено и мразовито', emoji: '🥶' },
+                            { text: 'топло и лятно', emoji: '🏖️' },
+                            { text: 'гърми и трещи', emoji: '⛈️' },
+                            { text: 'има гъста мъгла', emoji: '🌫️' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🧥',
+                        text: 'Каква горна дреха ще облечеш?',
+                        options: [
+                            { text: 'тънка тениска', emoji: '👕' },
+                            { text: 'топъл пуловер', emoji: '🧶' },
+                            { text: 'жълт дъждобран', emoji: '🧥' },
+                            { text: 'дебело зимно яке', emoji: '🧥' },
+                            { text: 'мек суичър', emoji: '👘' },
+                            { text: 'красива риза', emoji: '👔' },
+                            { text: 'удобна жилетка', emoji: '🦺' },
+                            { text: 'дълго палто', emoji: '🧥' },
+                            { text: 'спортно яке', emoji: '🏃' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '👟',
+                        text: 'Какво ще обуеш на краката си?',
+                        options: [
+                            { text: 'удобни маратонки', emoji: '👟' },
+                            { text: 'гумени ботуши', emoji: '👢' },
+                            { text: 'топли зимни обувки', emoji: '🥾' },
+                            { text: 'леки сандали', emoji: '👡' },
+                            { text: 'летни джапанки', emoji: '🩴' },
+                            { text: 'домашни пантофи', emoji: '🧦' },
+                            { text: 'любимите кецове', emoji: '👟' },
+                            { text: 'официални обувки', emoji: '👞' },
+                            { text: 'отворени чехли', emoji: '🩴' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🎒',
+                        text: 'Какъв важен аксесоар ще вземеш?',
+                        options: [
+                            { text: 'слънчеви очила', emoji: '🕶️' },
+                            { text: 'голям чадър', emoji: '☂️' },
+                            { text: 'шапка и топъл шал', emoji: '🧣' },
+                            { text: 'ученическа раница', emoji: '🎒' },
+                            { text: 'дебели ръкавици', emoji: '🧤' },
+                            { text: 'ръчен часовник', emoji: '⌚' },
+                            { text: 'шапка с козирка', emoji: '🧢' },
+                            { text: 'малка чантичка', emoji: '👜' },
+                            { text: 'цветна кърпа', emoji: '🧣' }
+                        ]
+                    },
+                    {
+                        type: 'build_result',
+                        emoji: '👔',
+                        text: 'Твоят тоалет за деня е готов!',
+                        generateText: (parts) => `Днес времето е ${parts[0]?.text}. Затова избрах да облека ${parts[1]?.text}. На краката си ще обуя ${parts[2]?.text}. И със себе си ще взема ${parts[3]?.text}. Вече съм напълно готов за излизане!`,
+                        renderResult: (parts) => (
+                            <div className="text-xl md:text-2xl leading-relaxed text-slate-800 font-medium bg-white/60 p-6 rounded-2xl border-4 border-sky-200 shadow-inner mt-4 text-left">
+                                Днес времето е <span className="font-bold text-sky-600">{parts[0]?.text} {parts[0]?.emoji}</span>.<br/><br/>
+                                Затова избрах да облека <span className="font-bold text-blue-600">{parts[1]?.text} {parts[1]?.emoji}</span>.<br/><br/>
+                                На краката си ще обуя <span className="font-bold text-indigo-600">{parts[2]?.text} {parts[2]?.emoji}</span>.<br/><br/>
+                                И със себе си ще взема <span className="font-bold text-amber-600">{parts[3]?.text} {parts[3]?.emoji}</span>.<br/><br/>
+                                Вече съм напълно готов за излизане! ⭐
+                            </div>
+                        )
+                    }
+                ]
+            },
+            {
+                id: 22,
+                title: 'Моето дневно меню',
+                icon: 'fa-utensils',
+                categoryIds: ['create', 'hygiene'],
+                bgColor: 'bg-lime-100',
+                textColor: 'text-lime-900',
+                btnColor: 'bg-lime-200 hover:bg-lime-300',
+                steps: [
+                    {
+                        type: 'build_question',
+                        emoji: '🍳',
+                        text: 'Какво ще избереш за закуска сутринта?',
+                        options: [
+                            { text: 'сандвич с кашкавал', emoji: '🥪' },
+                            { text: 'вкусна попара', emoji: '🥣' },
+                            { text: 'зърнена закуска с мляко', emoji: '🥣' },
+                            { text: 'палачинки със сладко', emoji: '🥞' },
+                            { text: 'топла баница', emoji: '🥧' },
+                            { text: 'пържени филийки', emoji: '🍞' },
+                            { text: 'сладка кифла', emoji: '🥐' },
+                            { text: 'овесена каша', emoji: '🥣' },
+                            { text: 'купа плодова салата', emoji: '🥗' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🥛',
+                        text: 'Какво ще пиеш?',
+                        options: [
+                            { text: 'топъл чай', emoji: '🍵' },
+                            { text: 'чаша топло мляко', emoji: '🥛' },
+                            { text: 'чиста вода', emoji: '💧' },
+                            { text: 'портокалов сок', emoji: '🧃' },
+                            { text: 'студен айрян', emoji: '🥛' },
+                            { text: 'сладко какао', emoji: '☕' },
+                            { text: 'домашен компот', emoji: '🍒' },
+                            { text: 'свежа лимонада', emoji: '🍋' },
+                            { text: 'млечен шейк', emoji: '🥤' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🍲',
+                        text: 'Какво ще хапнеш за обяд в столовата?',
+                        options: [
+                            { text: 'супа топчета', emoji: '🥣' },
+                            { text: 'кюфте с картофено пюре', emoji: '🥔' },
+                            { text: 'пица с шунка', emoji: '🍕' },
+                            { text: 'печено пиле с ориз', emoji: '🍗' },
+                            { text: 'дълги спагети', emoji: '🍝' },
+                            { text: 'топла мусака', emoji: '🥘' },
+                            { text: 'риба със зеленчуци', emoji: '🐟' },
+                            { text: 'студен таратор', emoji: '🥒' },
+                            { text: 'вкусен боб', emoji: '🍲' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🍎',
+                        text: 'Какъв десерт си избираш?',
+                        options: [
+                            { text: 'сладка червена ябълка', emoji: '🍎' },
+                            { text: 'един жълт банан', emoji: '🍌' },
+                            { text: 'плодово кисело мляко', emoji: '🥣' },
+                            { text: 'парче шоколадова торта', emoji: '🍰' },
+                            { text: 'цял шоколад', emoji: '🍫' },
+                            { text: 'сладолед във фунийка', emoji: '🍦' },
+                            { text: 'хрупкави бисквити', emoji: '🍪' },
+                            { text: 'голямо парче диня', emoji: '🍉' },
+                            { text: 'чепка бяло грозде', emoji: '🍇' }
+                        ]
+                    },
+                    {
+                        type: 'build_result',
+                        emoji: '🍽️',
+                        text: 'Твоето много вкусно меню е готово!',
+                        generateText: (parts) => `Днес за закуска избирам ${parts[0]?.text} и ще пия ${parts[1]?.text}. По-късно за обяд ще хапна ${parts[2]?.text}. А за десерт съм си избрал ${parts[3]?.text}. Ще бъде много вкусно!`,
+                        renderResult: (parts) => (
+                            <div className="text-xl md:text-2xl leading-relaxed text-slate-800 font-medium bg-white/60 p-6 rounded-2xl border-4 border-lime-200 shadow-inner mt-4 text-left">
+                                Днес за закуска избирам <span className="font-bold text-amber-600">{parts[0]?.text} {parts[0]?.emoji}</span><br/><br/>
+                                и ще пия <span className="font-bold text-sky-600">{parts[1]?.text} {parts[1]?.emoji}</span>.<br/><br/>
+                                По-късно за обяд ще хапна <span className="font-bold text-orange-600">{parts[2]?.text} {parts[2]?.emoji}</span>.<br/><br/>
+                                А за десерт съм си избрал <span className="font-bold text-pink-600">{parts[3]?.text} {parts[3]?.emoji}</span>.<br/><br/>
+                                Ще бъде много вкусно! 😋
+                            </div>
+                        )
+                    }
+                ]
+            },
+            {
+                id: 23,
+                title: 'План за свободното време',
+                icon: 'fa-clock',
+                categoryIds: ['create', 'social', 'emotions'],
+                bgColor: 'bg-teal-100',
+                textColor: 'text-teal-900',
+                btnColor: 'bg-teal-200 hover:bg-teal-300',
+                steps: [
+                    {
+                        type: 'build_question',
+                        emoji: '😌',
+                        text: 'Как се чувстваш точно сега?',
+                        options: [
+                            { text: 'искам да тичам и скачам', emoji: '🏃' },
+                            { text: 'искам просто да си почивам', emoji: '🛋️' },
+                            { text: 'скучно ми е', emoji: '🥱' },
+                            { text: 'много съм весел', emoji: '😄' },
+                            { text: 'чувствам се уморен', emoji: '😪' },
+                            { text: 'малко съм ядосан', emoji: '😠' },
+                            { text: 'любопитен съм за нови неща', emoji: '🧐' },
+                            { text: 'напълно спокоен съм', emoji: '😌' },
+                            { text: 'искам да творя', emoji: '🎨' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🎲',
+                        text: 'Какво избираш да правиш?',
+                        options: [
+                            { text: 'да редя голям пъзел', emoji: '🧩' },
+                            { text: 'да слушам любимата си музика', emoji: '🎧' },
+                            { text: 'да оцветявам книжка', emoji: '🖍️' },
+                            { text: 'да играя навън с топка', emoji: '⚽' },
+                            { text: 'да гледам забавно филмче', emoji: '📺' },
+                            { text: 'да строя кули с лего', emoji: '🧱' },
+                            { text: 'да разглеждам приказка', emoji: '📖' },
+                            { text: 'да танцувам из стаята', emoji: '💃' },
+                            { text: 'да играя игри на таблета', emoji: '📱' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '📍',
+                        text: 'Къде ще правиш това?',
+                        options: [
+                            { text: 'в моята стая', emoji: '🛏️' },
+                            { text: 'на големия двор', emoji: '🌳' },
+                            { text: 'на дивана в дневната', emoji: '🛋️' },
+                            { text: 'в спортния салон', emoji: '🏀' },
+                            { text: 'на мекия килим на пода', emoji: '🧶' },
+                            { text: 'седнал на бюрото си', emoji: '🪑' },
+                            { text: 'в специалния тих кът', emoji: '🤫' },
+                            { text: 'под сянката на едно дърво', emoji: '🌳' },
+                            { text: 'в библиотеката', emoji: '📚' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '👥',
+                        text: 'С кого ще бъдеш?',
+                        options: [
+                            { text: 'съвсем сам', emoji: '👤' },
+                            { text: 'с най-добрия си приятел', emoji: '🤝' },
+                            { text: 'с господина или госпожата', emoji: '👨‍🏫' },
+                            { text: 'с моя съквартирант', emoji: '🛏️' },
+                            { text: 'с цяла група деца', emoji: '👨‍👩‍👧‍👦' },
+                            { text: 'с любимата си плюшена играчка', emoji: '🧸' },
+                            { text: 'с някой по-голям ученик', emoji: '👦' },
+                            { text: 'с мама или тате', emoji: '👨‍👩‍👦' },
+                            { text: 'с едно дружелюбно куче', emoji: '🐕' }
+                        ]
+                    },
+                    {
+                        type: 'build_result',
+                        emoji: '📅',
+                        text: 'Твоят страхотен план е готов!',
+                        generateText: (parts) => `Днес се чувствам така: ${parts[0]?.text}. Затова реших ${parts[1]?.text}. Избрах да отида ${parts[2]?.text} и ще бъда ${parts[3]?.text}. Това е моят чудесен план за свободното време!`,
+                        renderResult: (parts) => (
+                            <div className="text-xl md:text-2xl leading-relaxed text-slate-800 font-medium bg-white/60 p-6 rounded-2xl border-4 border-teal-200 shadow-inner mt-4 text-left">
+                                Днес се чувствам така: <span className="font-bold text-orange-600">{parts[0]?.text} {parts[0]?.emoji}</span>.<br/><br/>
+                                Затова реших <span className="font-bold text-teal-600">{parts[1]?.text} {parts[1]?.emoji}</span>.<br/><br/>
+                                Избрах да отида <span className="font-bold text-blue-600">{parts[2]?.text} {parts[2]?.emoji}</span><br/><br/>
+                                и там ще бъда <span className="font-bold text-purple-600">{parts[3]?.text} {parts[3]?.emoji}</span>.<br/><br/>
+                                Това е моят чудесен план за почивка! 🎯
+                            </div>
+                        )
+                    }
+                ]
+            },
+            {
+                id: 24,
+                title: 'Моят рожден ден',
+                icon: 'fa-cake-candles',
+                categoryIds: ['create', 'social', 'emotions'],
+                bgColor: 'bg-fuchsia-100',
+                textColor: 'text-fuchsia-900',
+                btnColor: 'bg-fuchsia-200 hover:bg-fuchsia-300',
+                steps: [
+                    {
+                        type: 'build_question',
+                        emoji: '🎂',
+                        text: 'Каква торта си пожелаваш?',
+                        options: [
+                            { text: 'голяма шоколадова торта', emoji: '🍫' },
+                            { text: 'лека плодова торта', emoji: '🍓' },
+                            { text: 'торта с любим герой', emoji: '🦸' },
+                            { text: 'страхотна сладоледена торта', emoji: '🍨' },
+                            { text: 'бяла ванилова торта', emoji: '🍰' },
+                            { text: 'торта с много цветни бонбони', emoji: '🍬' },
+                            { text: 'огромна торта на етажи', emoji: '🎂' },
+                            { text: 'торта във формата на кола', emoji: '🏎️' },
+                            { text: 'торта със зелен динозавър', emoji: '🦖' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🎉',
+                        text: 'Къде ще бъде партито?',
+                        options: [
+                            { text: 'в класната стая', emoji: '🏫' },
+                            { text: 'навън в красивия парк', emoji: '🌳' },
+                            { text: 'в голям детски център', emoji: '🎪' },
+                            { text: 'у дома', emoji: '🏠' },
+                            { text: 'във вкусна пицария', emoji: '🍕' },
+                            { text: 'на училищния двор', emoji: '⚽' },
+                            { text: 'на топъл басейн', emoji: '🏊' },
+                            { text: 'на разходка в планината', emoji: '🏔️' },
+                            { text: 'в тъмния кино салон', emoji: '🎬' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '💌',
+                        text: 'Кого ще поканиш на празника?',
+                        options: [
+                            { text: 'всички мои съученици', emoji: '👨‍👩‍👧‍👦' },
+                            { text: 'моя най-добър приятел', emoji: '🤝' },
+                            { text: 'цялото ми семейство', emoji: '👨‍👩‍👧‍👦' },
+                            { text: 'децата от общежитието', emoji: '🛏️' },
+                            { text: 'учителите и възпитателите', emoji: '👨‍🏫' },
+                            { text: 'моите баба и дядо', emoji: '👵' },
+                            { text: 'приятели от махалата', emoji: '🚲' },
+                            { text: 'всички братовчеди', emoji: '👦' },
+                            { text: 'много забавен аниматор', emoji: '🤡' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🎈',
+                        text: 'Какво ще правите заедно?',
+                        options: [
+                            { text: 'ще танцуваме на силна музика', emoji: '💃' },
+                            { text: 'ще играем на забавни игри', emoji: '🎲' },
+                            { text: 'ще духам свещичките на тортата', emoji: '🕯️' },
+                            { text: 'ще пеем песни на микрофон', emoji: '🎤' },
+                            { text: 'ще отварям големи подаръци', emoji: '🎁' },
+                            { text: 'ще гледаме фокуси', emoji: '🪄' },
+                            { text: 'ще се храним с вкусна пица', emoji: '🍕' },
+                            { text: 'ще скачаме високо на батут', emoji: '🤸' },
+                            { text: 'ще си направим смешни снимки', emoji: '📸' }
+                        ]
+                    },
+                    {
+                        type: 'build_result',
+                        emoji: '🥳',
+                        text: 'Планът за най-добрия рожден ден е готов!',
+                        generateText: (parts) => `За моя рожден ден си пожелавам ${parts[0]?.text}. Ще направя парти ${parts[1]?.text} и ще поканя ${parts[2]?.text}. На празника всички заедно ${parts[3]?.text}. Ще бъде невероятно!`,
+                        renderResult: (parts) => (
+                            <div className="text-xl md:text-2xl leading-relaxed text-slate-800 font-medium bg-white/60 p-6 rounded-2xl border-4 border-fuchsia-200 shadow-inner mt-4 text-left">
+                                За моя рожден ден си пожелавам <span className="font-bold text-fuchsia-600">{parts[0]?.text} {parts[0]?.emoji}</span>.<br/><br/>
+                                Ще направя парти <span className="font-bold text-blue-600">{parts[1]?.text} {parts[1]?.emoji}</span><br/><br/>
+                                и ще поканя <span className="font-bold text-indigo-600">{parts[2]?.text} {parts[2]?.emoji}</span>.<br/><br/>
+                                На празника всички заедно <span className="font-bold text-pink-600">{parts[3]?.text} {parts[3]?.emoji}</span>.<br/><br/>
+                                Ще бъде един незабравим ден! 🎁
+                            </div>
+                        )
+                    }
+                ]
+            },
+            {
+                id: 25,
+                title: 'Моята идеална стая',
+                icon: 'fa-house-user',
+                categoryIds: ['create', 'hygiene'],
+                bgColor: 'bg-amber-100',
+                textColor: 'text-amber-900',
+                btnColor: 'bg-amber-200 hover:bg-amber-300',
+                steps: [
+                    {
+                        type: 'build_question',
+                        emoji: '🎨',
+                        text: 'В какъв цвят ще бъдат боядисани стените?',
+                        options: [
+                            { text: 'светло синьо', emoji: '🟦' },
+                            { text: 'слънчево жълто', emoji: '🟨' },
+                            { text: 'нежно зелено', emoji: '🟩' },
+                            { text: 'бледо розово', emoji: '🎀' },
+                            { text: 'чисто бяло', emoji: '☁️' },
+                            { text: 'мистично лилаво', emoji: '🟪' },
+                            { text: 'ярко оранжево', emoji: '🟧' },
+                            { text: 'на цветни райета', emoji: '🌈' },
+                            { text: 'със светещи звезди', emoji: '✨' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🛏️',
+                        text: 'Какво легло ще избереш за стаята си?',
+                        options: [
+                            { text: 'огромно и меко легло', emoji: '🛏️' },
+                            { text: 'легло на два етажа', emoji: '🪜' },
+                            { text: 'легло като кола', emoji: '🏎️' },
+                            { text: 'легло с балдахин', emoji: '👑' },
+                            { text: 'легло като кораб', emoji: '⛵' },
+                            { text: 'кръгло легло', emoji: '⭕' },
+                            { text: 'легло с възглавници', emoji: '☁️' },
+                            { text: 'разтегателен диван', emoji: '🛋️' },
+                            { text: 'индианска палатка', emoji: '⛺' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🧸',
+                        text: 'Какво ще сложиш върху нощното шкафче?',
+                        options: [
+                            { text: 'плюшена играчка', emoji: '🧸' },
+                            { text: 'светеща лампа', emoji: '💡' },
+                            { text: 'интересна книга', emoji: '📚' },
+                            { text: 'снимка на семейството', emoji: '🖼️' },
+                            { text: 'силен часовник', emoji: '⏰' },
+                            { text: 'малко цвете', emoji: '🪴' },
+                            { text: 'робот играчка', emoji: '🤖' },
+                            { text: 'кутия за тайни', emoji: '📦' },
+                            { text: 'музикална кутия', emoji: '🎶' }
+                        ]
+                    },
+                    {
+                        type: 'build_question',
+                        emoji: '🪟',
+                        text: 'Какво ще има на прозореца ти?',
+                        options: [
+                            { text: 'дълги пердета', emoji: '🪟' },
+                            { text: 'цветни стикери', emoji: '🌈' },
+                            { text: 'саксии с цветя', emoji: '🌻' },
+                            { text: 'хранилка за птици', emoji: '🐦' },
+                            { text: 'плътни щори', emoji: '🌃' },
+                            { text: 'светещи лампички', emoji: '✨' },
+                            { text: 'хартиени пеперуди', emoji: '🦋' },
+                            { text: 'голям телескоп', emoji: '🔭' },
+                            { text: 'пеещи звънчета', emoji: '🎐' }
+                        ]
+                    },
+                    {
+                        type: 'build_result',
+                        emoji: '🏠',
+                        text: 'Проектът за твоята мечтана стая е завършен!',
+                        generateText: (parts) => `Моята идеална стая ще бъде със стени в ${parts[0]?.text}. Вътре ще си сложа ${parts[1]?.text}. Върху нощното си шкафче ще държа ${parts[2]?.text}. А на прозореца ми ще има ${parts[3]?.text}. Това е моето най-любимо и сигурно място!`,
+                        renderResult: (parts) => (
+                            <div className="text-xl md:text-2xl leading-relaxed text-slate-800 font-medium bg-white/60 p-6 rounded-2xl border-4 border-amber-200 shadow-inner mt-4 text-left">
+                                Моята идеална стая ще бъде със стени в <span className="font-bold text-amber-600">{parts[0]?.text} {parts[0]?.emoji}</span>.<br/><br/>
+                                Вътре ще си сложа <span className="font-bold text-blue-600">{parts[1]?.text} {parts[1]?.emoji}</span>.<br/><br/>
+                                Върху нощното си шкафче ще държа <span className="font-bold text-teal-600">{parts[2]?.text} {parts[2]?.emoji}</span>.<br/><br/>
+                                А на прозореца ми ще има <span className="font-bold text-orange-500">{parts[3]?.text} {parts[3]?.emoji}</span>.<br/><br/>
+                                Това е моето най-любимо място! 🏠
+                            </div>
+                        )
+                    }
+                ]
+            }
+        ];
+
+        function App() {
+            const [currentView, setCurrentView] = useState('library'); // 'library', 'story', 'success'
+            const [activeStory, setActiveStory] = useState(null);
+            const [currentStepIndex, setCurrentStepIndex] = useState(0);
+            const [feedback, setFeedback] = useState(null); 
+            const [selectedCategory, setSelectedCategory] = useState('all');
+            const [activeLight, setActiveLight] = useState(null); 
+            const [storyParts, setStoryParts] = useState([]); 
+            const [voices, setVoices] = useState([]);
+            const synth = window.speechSynthesis;
+
+            useEffect(() => {
+                const loadVoices = () => setVoices(synth.getVoices());
+                loadVoices();
+                if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = loadVoices;
+            }, [synth]);
+
+            const speakText = (text) => {
+                if (synth.speaking) synth.cancel();
+                
+                setTimeout(() => {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    window.currentUtterance = utterance; 
+                    utterance.lang = 'bg-BG';
+                    
+                    const bgVoices = voices.filter(v => v.lang.includes('bg'));
+                    if (bgVoices.length > 0) {
+                        const bestVoice = bgVoices.find(v => 
+                            v.name.includes('Natural') || v.name.includes('Premium') || v.name.includes('Google')
+                        );
+                        utterance.voice = bestVoice || bgVoices[0];
+                    }
+
+                    utterance.rate = 0.85; 
+                    utterance.pitch = 0.95; 
+                    utterance.onend = () => { window.currentUtterance = null; };
+
+                    synth.speak(utterance);
+                }, 50);
+            };
+
+            useEffect(() => {
+                return () => { if (synth.speaking) synth.cancel(); };
+            }, [currentView, currentStepIndex]);
+
+            const handleStartStory = (story) => {
+                setActiveStory(story);
+                setCurrentStepIndex(0);
+                setFeedback(null);
+                setActiveLight(null);
+                setStoryParts([]);
+                setCurrentView('story');
+            };
+
+            const handleNextStep = () => {
+                setFeedback(null);
+                setActiveLight(null);
+                if (activeStory && currentStepIndex < activeStory.steps.length - 1) {
+                    setCurrentStepIndex(prev => prev + 1);
+                } else {
+                    setCurrentView('success');
+                    speakText("Браво! Ти завърши историята успешно.");
+                }
+            };
+
+            const handleHome = () => {
+                setActiveStory(null);
+                setCurrentStepIndex(0);
+                setFeedback(null);
+                setActiveLight(null);
+                setStoryParts([]);
+                setCurrentView('library');
+                if (synth.speaking) synth.cancel();
+            };
+
+            const handleChoice = (option) => {
+                speakText(option.feedback);
+                if (option.isCorrect) {
+                    setFeedback({ type: 'success', message: option.feedback });
+                    setTimeout(() => { handleNextStep(); }, 3500);
+                } else {
+                    setFeedback({ type: 'error', message: option.feedback });
+                }
+            };
+
+            const handleBuildChoice = (option, idx) => {
+                speakText(option.text);
+                setFeedback({ type: 'success', message: 'Чудесен избор!', selectedIdx: idx });
+                setStoryParts(prev => [...prev, option]);
+                setTimeout(() => { handleNextStep(); }, 2000);
+            };
+
+            const renderContent = () => {
+                if (currentView === 'library') {
+                    const filteredStories = selectedCategory === 'all' 
+                        ? storiesData 
+                        : storiesData.filter(story => story.categoryIds.includes(selectedCategory));
+
+                    return (
+                        <div className="max-w-7xl mx-auto p-4 md:p-6 fade-in w-full">
+                            <div className="text-center mb-6 mt-2">
+                                <p className="text-xl md:text-2xl text-slate-600 mb-6 font-medium">
+                                    Избери история, която да прочетем заедно.
+                                </p>
+
+                                {/* Категории */}
+                                <div className="flex flex-wrap justify-center gap-3 mb-8">
+                                    {categories.map(cat => (
+                                        <button
+                                            key={cat.id}
+                                            onClick={() => setSelectedCategory(cat.id)}
+                                            className={`py-3 px-6 rounded-full text-lg md:text-xl font-bold transition-colors flex items-center gap-2 focus:outline-none focus:ring-4 focus:ring-slate-300 ${
+                                                selectedCategory === cat.id 
+                                                ? 'bg-indigo-500 text-white shadow-lg transform scale-105' 
+                                                : 'bg-white text-slate-600 hover:bg-slate-100 shadow-sm border border-slate-200'
+                                            }`}
+                                        >
+                                            <i className={`fa-solid ${cat.icon}`}></i> {cat.name}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                                {filteredStories.map(story => (
+                                    <button 
+                                        key={story.id}
+                                        onClick={() => handleStartStory(story)}
+                                        className={`${story.bgColor} ${story.textColor} p-6 rounded-3xl shadow-sm hover:shadow-xl transition-all transform hover:-translate-y-2 flex flex-col items-center justify-center border-4 border-transparent hover:border-white focus:outline-none focus:ring-4 focus:ring-slate-300 min-h-[220px]`}
+                                    >
+                                        <i className={`fa-solid ${story.icon} text-6xl mb-4 opacity-80 drop-shadow-sm`}></i>
+                                        <h2 className="text-2xl md:text-3xl font-bold text-center leading-tight">{story.title}</h2>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    );
+                }
+
+                if (currentView === 'success') {
+                    return (
+                        <div className="flex-1 flex flex-col items-center justify-center p-4 md:p-6 fade-in">
+                            <div className="bg-white p-8 md:p-12 rounded-[3rem] shadow-xl max-w-2xl w-full text-center border-8 border-green-200 transform transition-all">
+                                <div className="text-[6rem] md:text-[8rem] mb-6 bounce-gentle drop-shadow-lg">🏆</div>
+                                <h2 className="text-4xl md:text-5xl font-extrabold text-green-700 mb-4">Браво!</h2>
+                                <p className="text-2xl md:text-3xl text-green-800 mb-8 leading-relaxed font-medium">Ти се справи чудесно и завърши историята.</p>
+                                
+                                <button 
+                                    onClick={handleHome}
+                                    className="bg-green-500 hover:bg-green-600 text-white text-2xl md:text-3xl font-bold py-4 px-10 rounded-full shadow-lg hover:shadow-xl transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-green-300 w-full md:w-auto inline-flex items-center justify-center gap-4 mx-auto"
+                                >
+                                    <i className="fa-solid fa-house"></i> Назад към началото
+                                </button>
+                            </div>
+                        </div>
+                    );
+                }
+
+                const step = activeStory.steps[currentStepIndex];
+                const progress = ((currentStepIndex + 1) / activeStory.steps.length) * 100;
+
+                return (
+                    <div className="flex flex-col max-w-5xl mx-auto p-4 fade-in w-full">
+                        {/* Навигация и прогрес */}
+                        <div className="flex items-center justify-between mb-6 mt-2 bg-white p-3 md:p-4 rounded-2xl shadow-sm border-2 border-slate-100">
+                            <button 
+                                onClick={handleHome}
+                                className="bg-slate-100 text-slate-600 hover:bg-slate-200 py-3 px-6 rounded-xl shadow-sm text-xl md:text-2xl font-bold transition-colors focus:outline-none focus:ring-4 focus:ring-slate-300 flex items-center gap-3 active:scale-95"
+                                aria-label="Назад към началото"
+                            >
+                                <i className="fa-solid fa-arrow-left"></i> <span className="hidden md:inline">Начало</span>
+                            </button>
+                            
+                            <div className="flex-1 mx-6 bg-slate-200 rounded-full h-6 overflow-hidden shadow-inner">
+                                <div 
+                                    className={`${activeStory.btnColor.split(' ')[0]} h-full transition-all duration-500 rounded-full`} 
+                                    style={{ width: `${progress}%` }}
+                                ></div>
+                            </div>
+                            
+                            <div className="text-xl md:text-2xl font-bold text-slate-600 bg-slate-100 py-2 px-6 rounded-xl">
+                                {currentStepIndex + 1} / {activeStory.steps.length}
+                            </div>
+                        </div>
+
+                        {/* Основно съдържание на стъпката */}
+                        <main className="flex-1 flex flex-col items-center justify-center">
+                            <div className={`w-full bg-white p-6 md:p-10 rounded-[3rem] shadow-xl border-8 ${activeStory.bgColor.replace('bg-', 'border-')} text-center relative`}>
+                                
+                                {/* Емоджи визуализация */}
+                                <div className="text-[6rem] md:text-[8rem] mb-6 select-none drop-shadow-md leading-none">
+                                    {step.emoji}
+                                </div>
+
+                                {/* Текст */}
+                                <h2 className={`text-3xl md:text-4xl font-bold mb-8 leading-snug ${activeStory.textColor}`}>
+                                    {step.text}
+                                </h2>
+
+                                {/* Бутон за четене */}
+                                {step.type !== 'build_result' && (
+                                    <button 
+                                        onClick={() => speakText(step.text)}
+                                        className={`mb-10 ${activeStory.btnColor} ${activeStory.textColor} py-4 px-8 rounded-full text-2xl md:text-3xl font-bold shadow-md hover:shadow-lg transition-transform active:scale-95 flex items-center gap-4 mx-auto`}
+                                        aria-label="Прочети текста"
+                                    >
+                                        <i className="fa-solid fa-volume-high text-3xl md:text-4xl"></i> Прочети
+                                    </button>
+                                )}
+
+                                {/* Интерактивна част (ако е въпрос) */}
+                                {step.type === 'choice' && (
+                                    <div className="mt-6 flex flex-col gap-4">
+                                        {step.options.map((option, idx) => (
+                                            <button
+                                                key={idx}
+                                                onClick={() => handleChoice(option)}
+                                                disabled={feedback && feedback.type === 'success'}
+                                                className={`p-5 md:p-6 rounded-3xl text-2xl md:text-3xl font-semibold text-left transition-all border-4 focus:outline-none shadow-sm
+                                                    ${feedback && feedback.type === 'success' ? 'opacity-50 cursor-not-allowed' : 'hover:bg-slate-50 text-slate-800 hover:shadow-md transform hover:-translate-y-1'}
+                                                    border-slate-200 bg-white flex items-center gap-4 md:gap-6
+                                                `}
+                                            >
+                                                <div className="w-14 h-14 md:w-16 md:h-16 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0 text-slate-500 text-2xl md:text-3xl shadow-inner font-bold">
+                                                    {idx + 1}
+                                                </div>
+                                                <span className="leading-snug">{option.text}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {/* Интерактивна част: Светофар */}
+                                {step.type === 'traffic_light' && (
+                                    <div className="mt-8 flex flex-col items-center gap-8">
+                                        <div className="bg-slate-800 p-6 rounded-[4rem] flex flex-col gap-6 shadow-2xl border-8 border-slate-900 w-48">
+                                            <button 
+                                                onClick={() => { setActiveLight('red'); speakText('Червено! Спри и изчакай на тротоара.'); }}
+                                                className={`w-28 h-28 mx-auto rounded-full transition-all duration-300 border-4 border-slate-900 focus:outline-none ${activeLight === 'red' ? 'bg-red-500 shadow-[0_0_40px_rgba(239,68,68,1)]' : 'bg-red-900 opacity-40'}`}
+                                            ></button>
+                                            <button 
+                                                onClick={() => { setActiveLight('yellow'); speakText('Жълто! Приготви се, но още не тръгвай.'); }}
+                                                className={`w-28 h-28 mx-auto rounded-full transition-all duration-300 border-4 border-slate-900 focus:outline-none ${activeLight === 'yellow' ? 'bg-yellow-400 shadow-[0_0_40px_rgba(250,204,21,1)]' : 'bg-yellow-900 opacity-40'}`}
+                                            ></button>
+                                            <button 
+                                                onClick={() => { setActiveLight('green'); speakText('Зелено! Огледай се и премини внимателно.'); }}
+                                                className={`w-28 h-28 mx-auto rounded-full transition-all duration-300 border-4 border-slate-900 focus:outline-none ${activeLight === 'green' ? 'bg-green-500 shadow-[0_0_40px_rgba(34,197,94,1)]' : 'bg-green-900 opacity-40'}`}
+                                            ></button>
+                                        </div>
+                                        <div className="h-16 flex items-center justify-center">
+                                            {activeLight === 'red' && <p className="text-4xl md:text-5xl font-black text-red-500 fade-in uppercase tracking-wider shadow-sm">Спри!</p>}
+                                            {activeLight === 'yellow' && <p className="text-4xl md:text-5xl font-black text-yellow-500 fade-in uppercase tracking-wider shadow-sm">Приготви се!</p>}
+                                            {activeLight === 'green' && <p className="text-4xl md:text-5xl font-black text-green-500 fade-in uppercase tracking-wider shadow-sm">Премини!</p>}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Интерактивна част: Създаване на история (Въпроси) */}
+                                {step.type === 'build_question' && (
+                                    <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        {step.options.map((option, idx) => {
+                                            const isSelected = feedback && feedback.selectedIdx === idx;
+                                            const isDisabled = feedback !== null;
+                                            return (
+                                                <button
+                                                    key={idx}
+                                                    onClick={() => handleBuildChoice(option, idx)}
+                                                    disabled={isDisabled}
+                                                    className={`p-4 md:p-6 rounded-3xl text-xl md:text-2xl font-bold transition-all border-4 focus:outline-none flex flex-col items-center justify-center gap-3 shadow-sm
+                                                        ${isDisabled && !isSelected ? 'opacity-40 cursor-not-allowed bg-slate-50 border-slate-200' : ''}
+                                                        ${isSelected ? 'bg-pink-100 border-pink-400 transform scale-105 shadow-xl' : 'bg-white hover:bg-slate-50 border-slate-200 hover:shadow-md'}
+                                                    `}
+                                                >
+                                                    <div className="text-5xl md:text-6xl drop-shadow-md mb-1">{option.emoji}</div>
+                                                    <div className="text-center text-slate-800 leading-snug">{option.text}</div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                {/* Интерактивна част: Създаване на история (Резултат) */}
+                                {step.type === 'build_result' && (
+                                    <div className="mt-6 flex flex-col w-full fade-in">
+                                        {step.renderResult(storyParts)}
+                                        <button 
+                                            onClick={() => speakText(step.generateText(storyParts))}
+                                            className="mt-8 bg-pink-500 hover:bg-pink-600 text-white py-4 px-10 rounded-full text-2xl md:text-3xl font-bold shadow-lg hover:shadow-xl transition-all active:scale-95 flex items-center justify-center gap-4 mx-auto w-full md:w-auto focus:outline-none focus:ring-4 focus:ring-pink-300"
+                                        >
+                                            <i className="fa-solid fa-volume-high text-3xl md:text-4xl"></i> Прочети приказката
+                                        </button>
+                                    </div>
+                                )}
+
+                                {/* Обратна връзка */}
+                                {feedback && (
+                                    <div className={`mt-8 p-5 md:p-6 rounded-2xl text-2xl md:text-3xl font-bold flex items-center gap-4 text-left fade-in shadow-md
+                                        ${feedback.type === 'success' ? 'bg-green-100 text-green-800 border-4 border-green-300' : 'bg-orange-50 text-orange-800 border-4 border-orange-300'}
+                                    `}>
+                                        <i className={`fa-solid flex-shrink-0 text-4xl md:text-5xl ${feedback.type === 'success' ? 'fa-check-circle text-green-600' : 'fa-info-circle text-orange-500'}`}></i>
+                                        <p className="leading-snug">{feedback.message}</p>
+                                    </div>
+                                )}
+                            </div>
+                        </main>
+
+                        {/* Долна навигация */}
+                        {(step.type === 'info' || step.type === 'traffic_light') && (
+                            <div className="mt-8 flex justify-end">
+                                <button 
+                                    onClick={handleNextStep}
+                                    className={`${activeStory.textColor.replace('text-', 'bg-')} ${activeStory.textColor === 'text-neutral-100' ? 'text-black' : 'text-white'} py-4 px-10 rounded-full text-2xl md:text-3xl font-bold shadow-lg hover:shadow-xl transition-all transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-slate-300 flex items-center gap-4 active:scale-95`}
+                                >
+                                    Напред <i className="fa-solid fa-arrow-right"></i>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            return (
+                <div className="flex flex-col min-h-screen bg-slate-50">
+                    {/* Глобален Хедър */}
+                    <header className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 shadow-md py-4 px-6 sticky top-0 z-50">
+                        <div className="max-w-7xl mx-auto flex items-center justify-center md:justify-start gap-4 text-center md:text-left">
+                            <div className="bg-white text-indigo-600 w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center text-3xl md:text-4xl shadow-md border-4 border-indigo-200 flex-shrink-0">
+                                <i className="fa-solid fa-book-open-reader"></i>
+                            </div>
+                            <div className="flex flex-col">
+                                <h1 className="text-2xl md:text-4xl font-extrabold text-white tracking-wide drop-shadow-md">
+                                    Виртуални Истории
+                                </h1>
+                                <h2 className="text-lg md:text-2xl font-bold text-indigo-100 mt-1 drop-shadow-sm">
+                                    ЦСОП "Леда Милева"
+                                </h2>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Основно съдържание */}
+                    <main className="flex-grow flex flex-col justify-center">
+                        {renderContent()}
+                    </main>
+
+                    {/* Глобален Футер */}
+                    <footer className="bg-slate-800 border-t-4 md:border-t-8 border-indigo-500 py-6 text-center mt-auto">
+                        <div className="max-w-7xl mx-auto px-4">
+                            <p className="text-lg md:text-2xl font-bold text-white mb-2">
+                                Всички права запазени &copy; {new Date().getFullYear()} 
+                            </p>
+                            <p className="text-base md:text-xl font-semibold text-indigo-300 flex items-center justify-center gap-2">
+                                <i className="fa-solid fa-school"></i> ЦСОП "Леда Милева"
+                            </p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
